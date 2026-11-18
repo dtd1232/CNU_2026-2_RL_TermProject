@@ -21,8 +21,8 @@ GPU는 필요 없다. 관측은 2~6차원이고 신경망은 은닉층 64 × 2 �
 | matplotlib | 그림 | 3.11 |
 | gymnasium | 환경 인터페이스 | 1.4 |
 | pytest | 검증 테스트 | 9.2 |
-| stable-baselines3 | PPO | PPO 단계에서 설치 예정 (pip 해석 결과 2.9) |
-| PyTorch | SB3가 사용 | PPO 단계에서 설치 예정 (pip 해석 결과 2.15) |
+| stable-baselines3 | PPO | 2.9 |
+| PyTorch | SB3가 사용 | 2.15 (CPU 전용) |
 
 conda 환경 파일은 버전을 고정하지 않고 최신을 받는다. 클라우드와 버전이 달라 문제가 생기면 위 표의 버전으로 고정한다.
 

@@ -77,6 +77,21 @@ class BatchSim:
         self.effort = np.zeros(n)     # integral of a_m^2 dt
         self.sat_time = np.zeros(n)   # time spent with a saturated command
 
+    def reset_rows(self, rows, init_rows: dict):
+        """Start new engagements in the given rows (boolean mask or indices)."""
+        for key, value in init_rows.items():
+            self.init[key][rows] = value
+        self.s[rows] = 0.0
+        self.s[rows, XT] = init_rows["r0"]
+        self.s[rows, GT] = init_rows["gamma_t"]
+        self.s[rows, GM] = init_rows["gamma_m"]
+        self.t[rows] = 0.0
+        self.done[rows] = False
+        self.timed_out[rows] = False
+        self.miss[rows] = np.nan
+        self.effort[rows] = 0.0
+        self.sat_time[rows] = 0.0
+
     # ------------------------------------------------------------------
     def _deriv(self, s, a_cmd, a_t):
         cfg = self.cfg

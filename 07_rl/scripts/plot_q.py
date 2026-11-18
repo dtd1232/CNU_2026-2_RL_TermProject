@@ -34,9 +34,9 @@ def load():
     return by
 
 
-def curve(ax, runs, label, color=None, key="hit_rate"):
+def curve(ax, runs, label, color=None, key="hit_rate", xkey="episodes"):
     """Mean over seeds with a band of one standard deviation."""
-    x = runs[0]["history"]["episodes"]
+    x = runs[0]["history"][xkey]
     y = np.stack([r["history"][key] for r in runs])
     mean, std = y.mean(axis=0), y.std(axis=0)
     line, = ax.plot(x, mean, label=f"{label} (n={len(runs)})", color=color)
@@ -50,9 +50,9 @@ def pn_reference(preset="main", gains=(5, 20)):
     return {n: summarize(run(cfg, pn_policy(cfg, n), init))["hit_rate"] for n in gains}
 
 
-def style(ax, title, ylabel="hit rate"):
+def style(ax, title, ylabel="hit rate", xlabel="training episodes"):
     ax.set_title(title)
-    ax.set_xlabel("training episodes")
+    ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.set_ylim(-0.02, 1.02)
     ax.grid(alpha=0.3)

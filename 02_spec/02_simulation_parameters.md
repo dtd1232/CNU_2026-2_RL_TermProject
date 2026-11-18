@@ -74,8 +74,9 @@ PN 난이도 보정(E1)으로 정했다. 근거는 `04_implementation/01_environ
 | `potential` | `terminal`과 같음 | $\gamma\Phi(s') - \Phi(s)$, $\Phi = -R/R_0$, 종료 상태는 0 |
 | `los_rate` | `terminal`과 같음 | $-k x^2$, $k = 1.0$. $x$는 PN 요구량이고 ±3으로 자른다 |
 | `effort` | `terminal`과 같음 | $-k u^2$, $k = 0.05$. $u$는 가속도 한계 대비 명령 비율 |
+| `los_effort` | `terminal`과 같음 | $-1.0\,x^2 - 0.05\,u^2$ |
 
-`los_rate`의 $k$는 계획의 0.01에서 1.0으로 올렸다. `effort`는 계획에 없던 보상으로, 구현하면서 추가했다. 근거는 `04_implementation/02_q_learning.md`다.
+`los_rate`의 $k$는 계획의 0.01에서 1.0으로 올렸다. `effort`와 `los_effort`는 계획에 없던 보상으로, 구현하면서 추가했다. 근거는 `04_implementation/02_q_learning.md`와 `03_ppo.md`다.
 
 ## 8. Q-learning
 
@@ -93,3 +94,20 @@ PN 난이도 보정(E1)으로 정했다. 근거는 `04_implementation/01_environ
 | 갱신 방식 | 상태 구간이 바뀔 때까지 행동을 유지하고 그때 갱신 | `QConfig.hold` |
 | 학습 중 평가 | 512 에피소드마다, 고정된 교전 300회, 탐색 없음 | `QConfig.eval_*` |
 | Q 초기값 | 0 | |
+
+## 9. PPO
+
+| 항목 | 값 |
+|---|---|
+| 신경망 | 은닉층 64 × 2, tanh |
+| 병렬 환경 | 64개 |
+| `n_steps` / `batch_size` / `n_epochs` | 256 / 1024 / 10 |
+| `gamma` / `gae_lambda` | 0.995 / 0.95 |
+| 학습률 | 3e-4 |
+| `clip_range` / `ent_coef` | 0.2 / 0 |
+| 총 스텝 | 1,000,000 |
+| 보상 정규화 | `VecNormalize`, 보상만 |
+| 기본 보상 | `los_rate` |
+| 학습 중 평가 | 수집 한 번(16,384 스텝)마다, 고정된 교전 300회, 결정적 정책 |
+
+값은 `scripts/train_ppo.py`의 `PPO_KWARGS`에 있다.

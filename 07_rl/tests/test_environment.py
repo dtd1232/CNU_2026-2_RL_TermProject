@@ -55,7 +55,7 @@ def test_gymnasium_api(obs_kind, discrete):
     check_env(InterceptEnv(obs_kind=obs_kind, discrete=discrete), skip_render_check=True)
 
 
-@pytest.mark.parametrize("reward_kind", ["hit_only", "terminal", "potential", "los_rate", "effort"])
+@pytest.mark.parametrize("reward_kind", ["hit_only", "terminal", "potential", "los_rate", "effort", "los_effort"])
 def test_env_matches_batch_simulator(reward_kind):
     """Flying PN through the Gymnasium env gives the same miss as the batch run."""
     cfg = SimConfig(a_max_g=6.0, tau=0.25)
@@ -70,3 +70,31 @@ def test_env_matches_batch_simulator(reward_kind):
         done = term or trunc
     assert info["miss"] == pytest.approx(expected, abs=1e-9)
     assert np.isfinite(reward)
+
+
+def test_vec_env_matches_single_env():
+    """The SB3 vectorized env gives the same observations and rewards as InterceptEnv."""
+    pytest.importorskip("stable_baselines3")
+    from guidance.vec_env import BatchVecEnv
+    cfg = SimConfig()
+    vec = BatchVecEnv(1, cfg, "obs_hist", "los_effort", seed=7)
+    obs_v = vec.reset()
+    init = {k: v.copy() for k, v in vec.sim.init.items()}
+    env = InterceptEnv(cfg, "obs_hist", "los_effort")
+    obs_s, _ = env.reset(options={"init": init})
+    assert np.allclose(obs_v[0], obs_s)
+    rng = np.random.default_rng(0)
+    for _ in range(400):
+        action = rng.uniform(-1, 1, size=(1, 1)).astype(np.float32)
+        vec.step_async(action)
+        obs_v, rew_v, done_v, infos = vec.step_wait()
+        obs_s, rew_s, term, trunc, info = env.step(action[0])
+        assert rew_v[0] == pytest.approx(rew_s, abs=1e-5)
+        if done_v[0]:
+            assert term or trunc
+            assert np.allclose(infos[0]["terminal_observation"], obs_s)
+            assert infos[0]["miss"] == pytest.approx(info["miss"])
+            break
+        assert np.allclose(obs_v[0], obs_s)
+    else:
+        raise AssertionError("episode did not end")
