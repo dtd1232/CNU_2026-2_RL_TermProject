@@ -93,15 +93,23 @@ def policy_samples(run_info):
     return x, tr["u"][active]
 
 
+X_FIT = 0.6     # PN demand beyond this occurs only in the last moments before passing the target
+
+
 def fit_gain(x, u):
-    """Least-squares slope through the origin over unsaturated samples."""
-    use = np.abs(u) < 0.95
+    """Least-squares slope through the origin over unsaturated samples with |x| < X_FIT.
+
+    Returns the slope (an effective navigation constant), R^2, and the share of
+    all samples that are saturated.
+    """
+    saturated = np.abs(u) >= 0.95
+    use = ~saturated & (np.abs(x) < X_FIT)
     if use.sum() < 10:
-        return np.nan, np.nan, float(np.mean(~use))
+        return np.nan, np.nan, float(np.mean(saturated))
     xs, us = x[use], u[use]
     slope = float(xs @ us / (xs @ xs))
     r2 = 1.0 - float(np.sum((us - slope * xs) ** 2) / np.sum(us ** 2))
-    return slope, r2, float(np.mean(~use))
+    return slope, r2, float(np.mean(saturated))
 
 
 def fig_policy(by):
@@ -117,7 +125,8 @@ def fig_policy(by):
             x, u = policy_samples(r)
             ax.scatter(x, u, s=1, alpha=0.15, color=f"C{r['seed']}", rasterized=True)
             slope, r2, sat = fit_gain(x, u)
-            sign_ok = float(np.mean(np.sign(u) == np.sign(x)))
+            inside = np.abs(x) < X_FIT
+            sign_ok = float(np.mean(np.sign(u[inside]) == np.sign(x[inside])))
             rows.append({"reward": shown, "seed": r["seed"], "fit_gain": slope, "fit_r2": r2,
                          "saturated_fraction": sat, "sign_agreement": sign_ok})
             ax.plot([], [], "o", color=f"C{r['seed']}", label=f"seed {r['seed']}: N={slope:.1f}, R2={r2:.2f}")
