@@ -16,8 +16,13 @@ HISTORY_KEYS = ("timesteps", "episodes", "hit_rate", "miss_median", "miss_mean",
 
 
 def train_run(algo: str, group: str, label: str, preset: str, obs_kind: str, reward_kind: str,
-              kwargs: dict, net_arch: list, seed: int, total_steps: int, out_dir: Path) -> dict:
-    """Train one model, save it, and return its learning history."""
+              kwargs: dict, net_arch: list, seed: int, total_steps: int, out_dir: Path,
+              discrete: bool | None = None) -> dict:
+    """Train one model, save it, and return its learning history.
+
+    `discrete` selects the seven-level action set. It defaults to True for DQN
+    (which needs it) and False for PPO.
+    """
     import torch
     from stable_baselines3 import DQN, PPO
     from stable_baselines3.common.callbacks import BaseCallback
@@ -30,8 +35,10 @@ def train_run(algo: str, group: str, label: str, preset: str, obs_kind: str, rew
 
     torch.set_num_threads(1)
     cfg = PRESETS[preset]
+    if discrete is None:
+        discrete = algo == "dqn"
     env = BatchVecEnv(N_ENVS, cfg, obs_kind, reward_kind, gamma=kwargs["gamma"], seed=seed,
-                      discrete=(algo == "dqn"))
+                      discrete=discrete)
     # Monitor sees raw rewards; the learner sees rewards scaled to unit variance.
     env = VecMonitor(env, info_keywords=("miss", "hit"))
     env = VecNormalize(env, norm_obs=False, norm_reward=True, gamma=kwargs["gamma"])
@@ -78,6 +85,7 @@ def train_run(algo: str, group: str, label: str, preset: str, obs_kind: str, rew
     model.save(out_dir / algo / name)
     return {"algo": algo, "group": group, "label": label, "preset": preset, "obs_kind": obs_kind,
             "reward_kind": reward_kind, "seed": seed, "model": f"{algo}/{name}.zip",
+            "discrete": discrete,
             "config": {**kwargs, "n_envs": N_ENVS, "net_arch": net_arch, "total_steps": total_steps},
             "history": {k: np.array(v) for k, v in history.items()}}
 

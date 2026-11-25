@@ -32,13 +32,20 @@ GROUPS = {
                for r in ("hit_only", "terminal", "potential", "effort", "los_effort")],
     "lr": [(f"{lr:g}", "main", "obs_pn", "los_rate", {"learning_rate": lr}, THREE)
            for lr in (3e-5, 1e-4, 1e-3, 3e-3)],
+    # PPO with the same seven action levels as Q-learning and DQN. The special
+    # key "discrete" is not a PPO argument; job() takes it out.
+    "discrete": [(r, "main", "obs_pn", r, {"discrete": True}, THREE)
+                 for r in ("los_rate", "terminal", "hit_only")],
 }
 
 
 def job(args):
     group, label, preset, obs_kind, reward_kind, overrides, seed = args
+    overrides = dict(overrides)
+    discrete = overrides.pop("discrete", False)
     return train_run("ppo", group, label, preset, obs_kind, reward_kind,
-                     {**PPO_KWARGS, **overrides}, NET_ARCH, seed, TOTAL_STEPS, OUT_DIR)
+                     {**PPO_KWARGS, **overrides}, NET_ARCH, seed, TOTAL_STEPS, OUT_DIR,
+                     discrete=discrete)
 
 
 def main():

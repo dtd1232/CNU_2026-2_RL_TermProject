@@ -42,6 +42,7 @@
 | `obs` | 관측 `obs_pn`과 `obs_hist` 비교. 보상 `los_rate` | 2 × 시드 3 = 6 |
 | `reward` | 보상 `hit_only`, `terminal`, `potential`, `effort`, `los_effort`. 관측 `obs_pn` | 5 × 시드 3 = 15 |
 | `lr` | 학습률 3e-5, 1e-4, 1e-3, 3e-3. 관측 `obs_pn`, 보상 `los_rate` | 4 × 시드 3 = 12 |
+| `discrete` | 7단계 이산 행동. 보상 `los_rate`, `terminal`, `hit_only`. 결과는 `05_dqn_and_comparison.md` 5절 | 3 × 시드 3 = 9 |
 
 `obs` 그룹의 `obs_pn` 실행이 보상 비교의 `los_rate`와 학습률 비교의 3e-4(기본값)를 겸한다.
 

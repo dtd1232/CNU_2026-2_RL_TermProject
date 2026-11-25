@@ -1,8 +1,8 @@
-"""DQN figures and the comparison of the three algorithms.
+"""DQN and discrete-action PPO figures, and the comparison of all algorithms.
 
 Reads results/models/{q_runs,ppo_runs,dqn_runs}.pkl and the saved DQN models.
-Writes results/figures/dqn_policy.png, results/figures/algo_comparison.png and
-results/tables/algo_summary.csv.
+Writes results/figures/{dqn_policy,ppo_discrete_policy,algo_comparison}.png and
+results/tables/{algo_summary,dqn_policy_structure,ppo_discrete_policy_structure}.csv.
 """
 import pickle
 from collections import defaultdict
@@ -22,6 +22,7 @@ SOURCES = {
                            "terminal": ("q_runs", "reward", "terminal"),
                            "hit_only": ("q_runs", "reward", "hit_only")},
     "DQN (network, 7 actions)": {r: ("dqn_runs", "reward", r) for r in REWARDS},
+    "PPO (network, 7 actions)": {r: ("ppo_runs", "discrete", r) for r in REWARDS},
     "PPO (network, continuous)": {"los_rate": ("ppo_runs", "obs", "obs_pn"),
                                   "terminal": ("ppo_runs", "reward", "terminal"),
                                   "hit_only": ("ppo_runs", "reward", "hit_only")},
@@ -63,18 +64,19 @@ def fig_comparison(data, ref):
         ax.grid(alpha=0.3, which="both")
     axes[0].set_ylabel("hit rate of the greedy policy")
     axes[0].legend(fontsize=8)
-    fig.suptitle("Three algorithms on the main setting, evaluated on the same 300 engagements")
+    fig.suptitle("Algorithms on the main setting, evaluated on the same 300 engagements")
     fig.tight_layout()
     fig.savefig(FIG / "algo_comparison.png", dpi=150)
     return rows
 
 
-def fig_dqn_policy(dqn):
+def fig_discrete_policy(by, group, name, title):
+    """Action against PN demand for policies with the seven-level action set."""
     fig, axes = plt.subplots(1, len(REWARDS), figsize=(4.6 * len(REWARDS), 4), sharey=True)
     xs = np.linspace(-X_FIT, X_FIT, 200)
     rows = []
     for ax, reward in zip(axes, REWARDS):
-        for r in dqn[("reward", reward)]:
+        for r in by[(group, reward)]:
             x, u = policy_samples(r)
             ax.scatter(x, u, s=2, alpha=0.2, color=f"C{r['seed']}", rasterized=True)
             slope, r2, sat = fit_gain(x, u)
@@ -91,9 +93,9 @@ def fig_dqn_policy(dqn):
         ax.grid(alpha=0.3)
         ax.legend(fontsize=7)
     axes[0].set_ylabel("action (fraction of limit)")
-    fig.suptitle("DQN policy by reward: action at every step of 300 evaluation engagements")
+    fig.suptitle(title)
     fig.tight_layout()
-    fig.savefig(FIG / "dqn_policy.png", dpi=150)
+    fig.savefig(FIG / name, dpi=150)
     return rows
 
 
@@ -101,8 +103,16 @@ def main():
     data = {name: load(name) for name in ("q_runs", "ppo_runs", "dqn_runs")}
     summary = fig_comparison(data, pn_reference())
     write_csv(TABLES / "algo_summary.csv", summary)
-    policy = fig_dqn_policy(data["dqn_runs"])
+    steps = "action at every step of 300 evaluation engagements"
+    policy = fig_discrete_policy(data["dqn_runs"], "reward", "dqn_policy.png",
+                                 f"DQN policy by reward: {steps}")
     write_csv(TABLES / "dqn_policy_structure.csv", policy)
+    ppo_policy = fig_discrete_policy(data["ppo_runs"], "discrete", "ppo_discrete_policy.png",
+                                     f"PPO policy with seven action levels, by reward: {steps}")
+    write_csv(TABLES / "ppo_discrete_policy_structure.csv", ppo_policy)
+    for row in ppo_policy:
+        print(f"ppo-discrete policy {row['reward']:9s} seed {row['seed']} gain {row['fit_gain']:.1f} "
+              f"r2 {row['fit_r2']:.2f} saturated {row['saturated_fraction']:.2f} sign {row['sign_agreement']:.2f}")
     for row in summary:
         print(f"{row['reward']:9s} {row['algorithm']:26s} final {row['final_hit_mean']:.2f} +- "
               f"{row['final_hit_std']:.2f} [{row['final_hit_min']:.2f}, {row['final_hit_max']:.2f}] "
