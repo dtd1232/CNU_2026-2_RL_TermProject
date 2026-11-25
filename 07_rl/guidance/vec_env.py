@@ -10,13 +10,14 @@ from stable_baselines3.common.vec_env import VecEnv
 
 from . import rewards, scenarios
 from .dynamics import BatchSim, SimConfig
-from .env import OBS_CLIP, OBS_KINDS, make_obs
+from .env import DISCRETE_LEVELS, OBS_CLIP, OBS_KINDS, make_obs
 
 
 class BatchVecEnv(VecEnv):
     def __init__(self, n_envs: int, cfg: SimConfig | None = None, obs_kind: str = "obs_pn",
                  reward_kind: str = "terminal", scenario=scenarios.TRAIN_MIX,
-                 gamma: float = 0.995, shaping_k: float | None = None, seed: int = 0):
+                 gamma: float = 0.995, shaping_k: float | None = None, seed: int = 0,
+                 discrete: bool = False):
         assert obs_kind in OBS_KINDS and reward_kind in rewards.REWARDS
         self.cfg = cfg or SimConfig()
         self.obs_kind = obs_kind
@@ -24,12 +25,14 @@ class BatchVecEnv(VecEnv):
         self.scenario = scenario
         self.gamma = gamma
         self.shaping_k = shaping_k
+        self.discrete = discrete
         self.rng = np.random.default_rng(seed)
         self.render_mode = None
         dim = 2 if obs_kind == "obs_pn" else 6
         super().__init__(n_envs,
                          spaces.Box(-OBS_CLIP, OBS_CLIP, shape=(dim,), dtype=np.float32),
-                         spaces.Box(-1.0, 1.0, shape=(1,), dtype=np.float32))
+                         spaces.Discrete(len(DISCRETE_LEVELS)) if discrete
+                         else spaces.Box(-1.0, 1.0, shape=(1,), dtype=np.float32))
         self.sim = None
         self._actions = None
 
@@ -48,7 +51,10 @@ class BatchVecEnv(VecEnv):
 
     def step_wait(self):
         sim, cfg = self.sim, self.cfg
-        u = np.clip(np.asarray(self._actions, dtype=float).reshape(self.num_envs), -1.0, 1.0)
+        if self.discrete:
+            u = DISCRETE_LEVELS[np.asarray(self._actions, dtype=int).reshape(self.num_envs)]
+        else:
+            u = np.clip(np.asarray(self._actions, dtype=float).reshape(self.num_envs), -1.0, 1.0)
         f_prev = self._f
         sim.step(u)
         f_next = sim.features()
@@ -108,7 +114,10 @@ def model_policy(model, obs_kind: str):
             state["u"] = np.zeros_like(f["r"])
         obs = make_obs(obs_kind, f, state["lam_dot"], state["u"]).astype(np.float32)
         action, _ = model.predict(obs, deterministic=True)
-        u = np.clip(action.reshape(-1), -1.0, 1.0).astype(float)
+        if isinstance(model.action_space, spaces.Discrete):
+            u = DISCRETE_LEVELS[action.reshape(-1)]
+        else:
+            u = np.clip(action.reshape(-1), -1.0, 1.0).astype(float)
         state["lam_dot"] = f["lam_dot"]
         state["u"] = u
         return u

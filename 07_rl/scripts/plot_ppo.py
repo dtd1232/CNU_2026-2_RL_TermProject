@@ -16,7 +16,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from stable_baselines3 import PPO
+from stable_baselines3 import DQN, PPO
 
 from guidance import scenarios
 from guidance.dynamics import PRESETS
@@ -85,7 +85,8 @@ def fig_group(by, name, title, entries):
 def policy_samples(run_info):
     """PN demand and action at every step of the evaluation engagements."""
     cfg = PRESETS[run_info["preset"]]
-    model = PPO.load(MODELS / run_info["model"], device="cpu")
+    cls = {"ppo": PPO, "dqn": DQN}[run_info.get("algo", "ppo")]
+    model = cls.load(MODELS / run_info["model"], device="cpu")
     init = scenarios.sample(np.random.default_rng(9000), 300, cfg, scenarios.TRAIN_MIX)
     tr = run(cfg, model_policy(model, run_info["obs_kind"]), init, record=True)["traj"]
     active = tr["active"]
