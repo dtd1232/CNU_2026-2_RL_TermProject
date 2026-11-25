@@ -76,6 +76,8 @@ class BatchSim:
         self.miss = np.full(n, np.nan)
         self.effort = np.zeros(n)     # integral of a_m^2 dt
         self.sat_time = np.zeros(n)   # time spent with a saturated command
+        # Missile and target positions at the closest point of approach (xm, ym, xt, yt).
+        self.cpa = np.full((n, 4), np.nan)
 
     def reset_rows(self, rows, init_rows: dict):
         """Start new engagements in the given rows (boolean mask or indices)."""
@@ -91,6 +93,7 @@ class BatchSim:
         self.miss[rows] = np.nan
         self.effort[rows] = 0.0
         self.sat_time[rows] = 0.0
+        self.cpa[rows] = np.nan
 
     # ------------------------------------------------------------------
     def _deriv(self, s, a_cmd, a_t):
@@ -104,6 +107,14 @@ class BatchSim:
         d[:, YT] = cfg.v_t * np.sin(s[:, GT])
         d[:, GT] = a_t / cfg.v_t
         return d
+
+    def _positions_after(self, tau):
+        """Positions after flying straight for tau seconds: columns xm, ym, xt, yt."""
+        cfg, s = self.cfg, self.s
+        return np.stack([s[:, XM] + cfg.v_m * np.cos(s[:, GM]) * tau,
+                         s[:, YM] + cfg.v_m * np.sin(s[:, GM]) * tau,
+                         s[:, XT] + cfg.v_t * np.cos(s[:, GT]) * tau,
+                         s[:, YT] + cfg.v_t * np.sin(s[:, GT]) * tau], axis=1)
 
     def _relative(self, s=None):
         cfg = self.cfg
@@ -137,6 +148,7 @@ class BatchSim:
                 tc = np.clip(t_star, 0.0, dt)
                 miss = np.hypot(rx + vx * tc, ry + vy * tc)
                 self.miss[passing] = miss[passing]
+                self.cpa[passing] = self._positions_after(tc)[passing]
                 self.t[passing] += tc[passing]
                 self.done |= passing
                 active = ~self.done
@@ -157,6 +169,7 @@ class BatchSim:
             if late.any():
                 rx, ry, _, _ = self._relative()
                 self.miss[late] = np.hypot(rx, ry)[late]
+                self.cpa[late] = self._positions_after(0.0)[late]
                 self.timed_out |= late
                 self.done |= late
 

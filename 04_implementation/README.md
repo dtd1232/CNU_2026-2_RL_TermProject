@@ -6,6 +6,7 @@
 |---|---|---|
 | [01_environment_and_pn.md](01_environment_and_pn.md) | 교전 환경, PN 베이스라인, 난이도 보정 | E0, E1 |
 | [02_q_learning.md](02_q_learning.md) | Q-learning 학습 과정, 하이퍼파라미터, 보상 비교, 정책 구조, PN 항법 상수 재검토 | E2, E3, E5 일부 |
+| [06_trajectory_export.md](06_trajectory_export.md) | 언리얼용 궤적 내보내기. LP와 GIP를 입력으로 받는다 | E7 |
 | [05_dqn_and_comparison.md](05_dqn_and_comparison.md) | DQN, 이산 행동 PPO, 알고리즘 비교(Q-learning, DQN, PPO) | 추가 실험 |
 | [03_ppo.md](03_ppo.md) | PPO 병렬 환경, 학습 결과, 학습률과 보상 비교, 정책 구조 | E4, E5 일부 |
 
@@ -21,4 +22,4 @@
 | E5 보상 ablation | 완료 |
 | 추가: DQN, 이산 행동 PPO, 알고리즘 비교 | 완료 |
 | E6 PN 대 RL 비교 | 대기 |
-| E7 궤적 내보내기 | 대기 |
+| E7 궤적 내보내기 | 완료 (언리얼에서 불러오는 것은 미확인) |

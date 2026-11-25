@@ -1,0 +1,28 @@
+{
+  "policy": "pn5",
+  "rows": 858,
+  "units": "CSV positions in cm, angles in degrees, accelerations in g; this file in metres and seconds",
+  "lp_m": [
+    20000.0,
+    3000.0,
+    2000.0
+  ],
+  "gip_m": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "maneuver": "bangbang",
+  "seed": 0,
+  "engagement_start_range_m": 10000.0,
+  "approach_duration_s": 34.40800477633858,
+  "engagement_duration_s": 8.39837743742538,
+  "miss_distance_m": 8.256222169375706,
+  "hit": false,
+  "hit_radius_m": 5.0,
+  "missile_speed_mps": 900.0,
+  "target_speed_mps": 300.0,
+  "missile_accel_limit_g": 6.0,
+  "guidance_lag_s": 0.25,
+  "sample_period_s": 0.05
+}

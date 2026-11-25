@@ -98,3 +98,35 @@ def test_vec_env_matches_single_env():
         assert np.allclose(obs_v[0], obs_s)
     else:
         raise AssertionError("episode did not end")
+
+
+def test_closest_approach_positions_match_miss():
+    cfg = SimConfig()
+    init = scenarios.sample(np.random.default_rng(4), 50, cfg, scenarios.KINDS)
+    from guidance.dynamics import BatchSim
+    sim = BatchSim(cfg, init)
+    policy = pn_policy(cfg, 3.0)
+    while not sim.done.all():
+        sim.step(policy(sim.features()))
+    gap = np.hypot(sim.cpa[:, 2] - sim.cpa[:, 0], sim.cpa[:, 3] - sim.cpa[:, 1])
+    assert np.allclose(gap, sim.miss, atol=1e-6)
+
+
+def test_export_places_engagement_between_lp_and_gip():
+    from guidance.export import simulate
+    cfg = SimConfig()
+    lp, gip = np.array([20000.0, 3000.0, 2000.0]), np.array([100.0, -50.0, 0.0])
+    rows, summary = simulate(cfg, pn_policy(cfg, 5.0), lp, gip, "bangbang", seed=1)
+    assert np.allclose(rows[0]["pt"], lp) and np.allclose(rows[0]["pm"], gip)
+    first = next(r for r in rows if r["phase"] == "Engage")
+    assert first["range"] == pytest.approx(summary["engagement_start_range_m"], abs=1e-6)
+    assert np.allclose(first["pm"], gip)
+    assert rows[-1]["phase"] == "End"
+    assert rows[-1]["range"] == pytest.approx(summary["miss_distance_m"], abs=1e-6)
+    times = [r["time"] for r in rows]
+    assert all(b > a for a, b in zip(times, times[1:]))
+    # The same engagement in the plain planar simulator gives the same miss.
+    init = scenarios.sample(np.random.default_rng(1), 1, cfg, "bangbang")
+    error = init["gamma_m"][0] - np.arcsin(cfg.v_t * np.sin(init["gamma_t"][0]) / cfg.v_m)
+    init["r0"][:], init["gamma_t"][:], init["gamma_m"][:] = 10000.0, np.pi, error
+    assert run(cfg, pn_policy(cfg, 5.0), init)["miss"][0] == pytest.approx(summary["miss_distance_m"])

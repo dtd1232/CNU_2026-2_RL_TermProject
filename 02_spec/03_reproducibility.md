@@ -22,6 +22,7 @@
 | `07_rl/results/figures/` | 그림 | 한다 |
 | `07_rl/results/tables/` | 지표 표 (CSV) | 한다 |
 | `07_rl/results/models/` | Q-table, PPO 모델 최종본 | 한다 |
+| `07_rl/results/trajectories/` | 언리얼용 궤적 예시 | 한다 |
 | `07_rl/results/runs/` | 학습 로그, 중간 저장 | 안 한다 |
 
 ## 3. 규칙
