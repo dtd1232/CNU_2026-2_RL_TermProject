@@ -27,14 +27,14 @@ CNU 2026-2 강화학습 텀 프로젝트.
 
 ## 진행 상태
 
-현재 단계: **implementation**
+현재 단계: **analysis**
 
 | 단계 | 상태 |
 |---|---|
 | research | 완료 |
 | plan | 완료 |
-| implementation | 진행 중 |
-| analysis | 대기 |
+| implementation | 완료 |
+| analysis | 진행 중 |
 | report | 대기 |
 
 ## 일정
