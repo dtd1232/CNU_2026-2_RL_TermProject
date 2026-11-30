@@ -30,6 +30,7 @@ conda activate rl-guidance
 | `python scripts/plot_algos.py` | DQN·이산 행동 PPO 정책 그림, 알고리즘 비교. 세 학습 기록 파일이 모두 필요하다 |
 | `python scripts/plot_ppo.py` | PPO 그림과 요약 표. `results/models/ppo_runs.pkl`과 모델 파일이 필요하다 |
 | `python scripts/evaluate_all.py` | 모든 정책의 종합 비교 (E6) |
+| `python scripts/evaluate_3d.py` | 2D에서 학습한 정책의 3D 평가 |
 | `python scripts/export_trajectory.py --lp X Y Z` | 언리얼용 궤적 내보내기. 옵션은 `--help` 참고 |
 | `python scripts/plot_q.py` | Q-learning 그림과 요약 표. `results/models/q_runs.pkl`이 필요하다 |
 
@@ -49,6 +50,7 @@ conda activate rl-guidance
 | `guidance/evaluate.py` | 몬테카를로 평가 |
 | `guidance/policies.py` | 정책을 이름으로 불러오기 |
 | `guidance/export.py` | 궤적 내보내기 |
+| `guidance/sim3d.py` | 3D 시뮬레이터. 2D 정책을 두 채널에 적용 |
 | `scripts/` | 실험 스크립트 |
 | `tests/` | 검증 테스트 |
 | `results/` | 그림, 표, 모델 |

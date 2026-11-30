@@ -1,0 +1,4 @@
+policy,max_abs_miss_difference_m,hit_rate_2d,hit_rate_3d
+pn4,2.890937126300919e-05,1.0,1.0
+q,0.5589820632476961,1.0,1.0
+ppo,0.013873263188598009,1.0,1.0

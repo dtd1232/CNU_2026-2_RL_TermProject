@@ -130,3 +130,26 @@ def test_export_places_engagement_between_lp_and_gip():
     error = init["gamma_m"][0] - np.arcsin(cfg.v_t * np.sin(init["gamma_t"][0]) / cfg.v_m)
     init["r0"][:], init["gamma_t"][:], init["gamma_m"][:] = 10000.0, np.pi, error
     assert run(cfg, pn_policy(cfg, 5.0), init)["miss"][0] == pytest.approx(summary["miss_distance_m"])
+
+
+def test_3d_simulator_reproduces_planar_engagements():
+    """With everything in one plane, the 3D simulator gives the 2D simulator's misses."""
+    from guidance import sim3d
+    cfg = SimConfig()
+    i3 = sim3d.sample(np.random.default_rng(0), 100, cfg, "straight", planar=True)
+    i2 = scenarios.sample(np.random.default_rng(1), 100, cfg, "straight")
+    i2["r0"] = i3["pt"][:, 0].copy()
+    i2["gamma_t"] = np.arctan2(i3["ut"][:, 1], i3["ut"][:, 0])
+    i2["gamma_m"] = np.arctan2(i3["um"][:, 1], i3["um"][:, 0])
+    a = run(cfg, pn_policy(cfg, 4.0), i2)["miss"]
+    b = sim3d.run(cfg, pn_policy(cfg, 4.0), i3)["miss"]
+    assert np.abs(a - b).max() < 1e-4
+
+
+def test_3d_acceleration_stays_within_limit():
+    from guidance import sim3d
+    cfg = SimConfig()
+    init = sim3d.sample(np.random.default_rng(2), 50, cfg, "spiral")
+    res = sim3d.run(cfg, pn_policy(cfg, 20.0), init, record=True)
+    assert res["traj"]["am"].max() <= cfg.a_max_g + 1e-9
+    assert np.all(np.isfinite(res["miss"]))
