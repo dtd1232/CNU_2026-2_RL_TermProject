@@ -60,7 +60,7 @@ conda activate rl-guidance
 **병렬 실행 수 조절.** 다른 작업과 함께 돌릴 때는 `WORKERS`로 줄인다.
 
 ```bash
-WORKERS=4 python scripts/train_q.py
+python scripts/train_q.py
 ```
 
 ## 4. 실행 방법
